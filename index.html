@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نور الهدى AI - إصدار Clappr المطور</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@clappr/player@latest/dist/clappr.min.js"></script>
+
+    <style>
+        :root {
+            --bg-black: #000000;
+            --island-bg: #0f0f0f;
+            --bronze-glow: #cd7f32;
+            --red-tech: #ff0000;
+            --text-gold: #e2b37e;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-black); color: #fff; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+        .header-fixed { position: fixed; top: 0; width: 100%; height: 50px; display: flex; justify-content: center; align-items: center; background: rgba(0,0,0,0.95); backdrop-filter: blur(10px); z-index: 2000; border-bottom: 1px solid #111; }
+        .app-name { color: var(--bronze-glow); font-weight: 800; font-size: 15px; }
+
+        .dynamic-island {
+            width: 90%; max-width: 350px; background: var(--island-bg); margin: 70px auto 20px auto;
+            padding: 22px 15px; border-radius: 28px; border: 1px solid rgba(205, 127, 50, 0.2);
+            text-align: center; position: relative; box-shadow: 0 15px 45px rgba(0,0,0,0.8);
+        }
+        .next-prayer-label { font-size: 11px; color: var(--text-gold); opacity: 0.7; margin-bottom: 4px; font-weight: 600; }
+        #prayer-time-display { font-size: 52px; font-weight: 200; color: var(--bronze-glow); line-height: 1; display: block; }
+        #countdown-timer { font-size: 13px; color: var(--red-tech); margin-top: 10px; font-weight: 800; background: rgba(255,0,0,0.1); display: inline-block; padding: 3px 14px; border-radius: 12px; }
+        
+        .city-toggle { position: absolute; top: 15px; left: 15px; background: rgba(255,255,255,0.03); border-radius: 12px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(205, 127, 50, 0.3); cursor: pointer; z-index: 10; }
+        .city-toggle svg { width: 22px; height: 22px; fill: var(--bronze-glow); }
+        #city-selector-container { display: none; position: absolute; top: 65px; left: 15px; background: #080808; border: 1px solid #222; border-radius: 18px; z-index: 2100; width: 180px; max-height: 350px; overflow-y: auto; box-shadow: 0 10px 30px #000; }
+        .city-option { padding: 14px 18px; font-size: 14px; border-bottom: 1px solid #111; cursor: pointer; text-align: right; color: #ccc; }
+
+        .dates-row { display: flex; justify-content: space-between; margin-top: 20px; padding-top: 15px; border-top: 1px solid #222; }
+        .date-box { display: flex; flex-direction: column; align-items: flex-start; }
+        .date-box.left { align-items: flex-end; }
+        .date-label { font-size: 9px; color: #555; font-weight: 800; }
+        .date-value { font-size: 11px; color: var(--text-gold); font-weight: 700; }
+
+        .page { display: none; flex: 1; flex-direction: column; overflow-y: auto; padding-bottom: 120px; }
+        .active-page { display: flex; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .section-label { font-size: 13px; color: #444; margin: 25px 20px 12px; border-right: 4px solid var(--red-tech); padding-right: 12px; font-weight: 800; }
+        .video-card { display: flex; align-items: center; gap: 18px; background: #070707; margin: 0 15px 14px; padding: 22px; border-radius: 22px; cursor: pointer; border: 1px solid #121212; }
+        .icon-box { width: 52px; height: 52px; background: #111; border-radius: 16px; display: flex; align-items: center; justify-content: center; border: 1px solid #1a1a1a; }
+        .icon-box svg { width: 24px; fill: var(--red-tech); }
+        .card-info h4 { font-size: 14px; color: #fff; font-weight: 700; line-height: 1.4; }
+
+        /* واجهة مشغل Clappr */
+        #player-ui { display: none; position: fixed; inset: 0; background: #000; z-index: 5000; flex-direction: column; }
+        #clappr-canvas { width: 100%; aspect-ratio: 16/9; background: #000; }
+        .player-header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; border-bottom: 1px solid #111; background: #080808; }
+        .back-btn { display: flex; align-items: center; gap: 8px; color: var(--bronze-glow); font-weight: 800; cursor: pointer; font-size: 14px; }
+        .info-pane { padding: 20px; flex: 1; overflow-y: auto; }
+        .related-title { font-size: 14px; color: var(--text-gold); margin: 20px 0 10px; font-weight: 800; border-right: 3px solid var(--red-tech); padding-right: 10px; }
+        .rel-card { padding: 15px; background: #0a0a0a; border-radius: 15px; margin-bottom: 10px; border: 1px solid #111; font-size: 13px; color: #eee; cursor: pointer; }
+
+        .nav-fixed { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 96%; height: 70px; background: rgba(10, 10, 10, 0.98); backdrop-filter: blur(25px); border-radius: 35px; display: flex; justify-content: space-around; align-items: center; border: 1px solid rgba(205, 127, 50, 0.1); z-index: 3000; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 5px; opacity: 0.3; transition: 0.4s; cursor: pointer; flex: 1; }
+        .nav-item.active { opacity: 1; }
+        .nav-icon { width: 20px; height: 20px; stroke: #fff; fill: none; stroke-width: 2; }
+        .nav-item.active .nav-icon { stroke: var(--bronze-glow); }
+        .nav-txt { font-size: 9px; color: #fff; font-weight: 700; }
+    </style>
+</head>
+<body>
+
+    <header class="header-fixed"><div class="app-name">نُور الهدى AI</div></header>
+
+    <main id="home-p" class="page active-page">
+        <div class="dynamic-island">
+            <div class="city-toggle" onclick="toggleCities(event)">
+                <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-3-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+            </div>
+            <div id="city-selector-container"></div>
+            <div id="prayer-name" class="next-prayer-label">تحديث...</div>
+            <div id="prayer-time-display">00:00</div>
+            <div id="countdown-timer">00:00:00</div>
+            <div id="city-display" style="color:var(--text-gold); font-size:12px; font-weight:800; margin-top:5px;">النجف</div>
+            <div class="dates-row">
+                <div class="date-box"><span class="date-label">التاريخ الهجري</span><span id="hijri-val" class="date-value">5 شوال 1447 هـ</span></div>
+                <div class="date-box left"><span class="date-label">التاريخ الميلادي</span><span id="greg-val" class="date-value">25 مارس 2026</span></div>
+            </div>
+        </div>
+    </main>
+
+    <main id="vod-p" class="page"><div class="section-label">المكتبة المرئية</div><div id="vod-content"></div></main>
+    <main id="live-p" class="page"><div class="section-label">البث المباشر</div><div id="live-content"></div></main>
+    <main id="fatwa-p" class="page"><div class="section-label">المسائل الشرعية</div><div style="text-align:center; padding-top:50px; color:#555;">قسـم الاستفتاءات والمؤلفات الفقهية - قريباً</div></main>
+    <main id="more-p" class="page">
+        <div class="section-label">حول التطبيق</div>
+        <div style="background:#070707; margin:0 15px; padding:20px; border-radius:20px; border:1px solid #111;">
+            <p style="font-size: 13px; color: var(--text-gold); line-height: 1.8;">مرحبًا بك في تطبيق نور الهدى. يتم تحديث التواريخ والمواقيت تلقائياً. استمتع بمشاهدة الدروس والخطب عبر مشغل Clappr المتطور الذي يدعم أعلى جودات البث.</p>
+        </div>
+    </main>
+
+    <div id="player-ui">
+        <div class="player-header">
+            <div class="back-btn" onclick="exitPlayer()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                العودة
+            </div>
+            <span style="font-size:10px; color:var(--bronze-glow);">CLAPPR ENGINE</span>
+        </div>
+        <div id="clappr-canvas"></div>
+        <div class="info-pane">
+            <h2 id="v-title" style="color:#fff; font-size:16px;">--</h2>
+            <div class="related-title">محتوى ذو صلة</div>
+            <div id="v-suggest"></div>
+        </div>
+    </div>
+
+    <nav class="nav-fixed">
+        <div class="nav-item active" onclick="navigate('home-p', this)"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><span class="nav-txt">الرئيسية</span></div>
+        <div class="nav-item" onclick="navigate('vod-p', this)"><svg class="nav-icon" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"></rect><path d="M7 2v20M17 2v20"></path></svg><span class="nav-txt">فيديوهات</span></div>
+        <div class="nav-item" onclick="navigate('live-p', this)"><svg class="nav-icon" viewBox="0 0 24 24" style="stroke:var(--red-tech)"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg><span class="nav-txt">لايف</span></div>
+        <div class="nav-item" onclick="navigate('fatwa-p', this)"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg><span class="nav-txt">المسائل</span></div>
+        <div class="nav-item" onclick="navigate('more-p', this)"><svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2"></path></svg><span class="nav-txt">المزيد</span></div>
+    </nav>
+
+    <script>
+        const iraqCities = { "النجف": ["04:35", "12:07", "18:35"], "كربلاء": ["04:36", "12:08", "18:36"], "بغداد": ["04:30", "12:05", "18:34"], "السماوة": ["04:37", "12:04", "18:32"], "البصرة": ["04:25", "11:58", "18:25"], "الموصل": ["04:30", "12:11", "18:46"], "أربيل": ["04:25", "12:06", "18:41"], "السليمانية": ["04:22", "12:01", "18:34"], "كركوك": ["04:26", "12:05", "18:38"], "الناصرية": ["04:28", "12:01", "18:28"], "الديوانية": ["04:33", "12:05", "18:33"], "الحلة": ["04:33", "12:06", "18:34"], "العمارة": ["04:24", "11:57", "18:24"], "الكوت": ["04:27", "12:00", "18:28"], "بعقوبة": ["04:28", "12:04", "18:32"], "الرمادي": ["04:35", "12:10", "18:40"], "تكريت": ["04:31", "12:07", "18:39"], "دهوك": ["04:28", "12:10", "18:48"] };
+        const liveChannels = [{ n: 'قناة الكفيل', u: 'https://stream.alkafeel.net/live/alkafeel/playlist.m3u8' }, { n: 'قناة الإمام الحسين 1', u: 'https://ak.imamhussein.live/imhtv1live/imhtv1.smil/imhtv1_source/chunks.m3u8' }];
+        
+        // الرابط المحدث كما طلبت
+        const vodItems = [{ n: 'خطبة العيد الثانية الشيخ فاضل الشاهري', u: 'https://rumble.com/hls-vod/75fd2g/playlist.m3u8?u=0&b=0' }];
+
+        let currentCity = localStorage.getItem('userCity') || "النجف";
+        let player;
+
+        function updateSystem() {
+            const now = new Date();
+            document.getElementById('greg-val').innerText = now.toLocaleDateString('ar-EG', {day:'numeric', month:'long', year:'numeric'});
+            document.getElementById('hijri-val').innerText = "5 شوال 1447 هـ";
+            const data = iraqCities[currentCity];
+            let idx = 0, found = false;
+            for(let i=0; i<3; i++){
+                const [h,m] = data[i].split(':').map(Number);
+                if((h*60)+m > (now.getHours()*60)+now.getMinutes()){ idx=i; found=true; break; }
+            }
+            const target = data[idx];
+            document.getElementById('prayer-name').innerText = `صلاة ${["الفجر","الظهر","المغرب"][idx]} القادمة`;
+            document.getElementById('prayer-time-display').innerText = target;
+            document.getElementById('city-display').innerText = currentCity;
+            const [th,tm] = target.split(':').map(Number);
+            let tDate = new Date(); tDate.setHours(th,tm,0); if(!found) tDate.setDate(tDate.getDate()+1);
+            const diff = tDate - now;
+            const h = Math.floor(diff/3600000); const m = Math.floor((diff%3600000)/60000); const s = Math.floor((diff%60000)/1000);
+            document.getElementById('countdown-timer').innerText = `${h}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+        }
+
+        function toggleCities(e) { e.stopPropagation(); const box = document.getElementById('city-selector-container'); box.style.display = box.style.display==='block'?'none':'block'; if(box.innerHTML==="") { Object.keys(iraqCities).sort().forEach(c => { const d = document.createElement('div'); d.className='city-option'; d.innerText=c; d.onclick = () => { currentCity=c; localStorage.setItem('userCity',c); box.style.display='none'; updateSystem(); }; box.appendChild(d); }); } }
+
+        function playMedia(url, title, type) {
+            document.getElementById('player-ui').style.display = 'flex';
+            document.getElementById('v-title').innerText = title;
+            if (player) player.destroy();
+            player = new Clappr.Player({
+                source: url,
+                parentId: "#clappr-canvas",
+                width: '100%',
+                height: '100%',
+                autoPlay: true,
+                playback: { playInline: true },
+                mediacontrol: { seekbar: "#cd7f32", buttons: "#fff" }
+            });
+            const list = type === 'live' ? liveChannels : vodItems;
+            document.getElementById('v-suggest').innerHTML = list.map(item => `<div class="rel-card" onclick="playMedia('${item.u}','${item.n}','${type}')">${item.n}</div>`).join('');
+        }
+
+        function exitPlayer() { document.getElementById('player-ui').style.display='none'; if(player) player.destroy(); }
+        function navigate(id, el) { document.querySelectorAll('.page').forEach(p=>p.classList.remove('active-page')); document.getElementById(id).classList.add('active-page'); document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active')); el.classList.add('active'); }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('live-content').innerHTML = liveChannels.map(l=>`<div class="video-card" onclick="playMedia('${l.u}','${l.n}','live')"><div class="icon-box"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg></div><div class="card-info"><h4>${l.n}</h4></div></div>`).join('');
+            document.getElementById('vod-content').innerHTML = vodItems.map(v=>`<div class="video-card" onclick="playMedia('${v.u}','${v.n}','vod')"><div class="icon-box"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg></div><div class="card-info"><h4>${v.n}</h4></div></div>`).join('');
+            setInterval(updateSystem, 1000); updateSystem();
+            document.addEventListener('click', () => document.getElementById('city-selector-container').style.display='none');
+        });
+    </script>
+</body>
+</html>
